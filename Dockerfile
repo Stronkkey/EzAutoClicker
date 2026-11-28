@@ -7,7 +7,7 @@ RUN apt-get update \
   build-essential \
   g++ \
   libevdev-dev \
-  libgtkmm-4.0-dev \
+  libgtk-4-dev \
   libwayland-dev \
   libwayland-bin \
   libxtst-dev \
