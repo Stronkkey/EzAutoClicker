@@ -25,7 +25,7 @@ The following are required to build the project.
 - A C++20 compiler
 - pkgconf
 - Meson >= 1.1
-- GTKmm >= 4.0
+- GTK4 >= 4.0
 - libevdev
 
 Additional dependencies are also required when building with additional backends.
@@ -44,7 +44,7 @@ sudo apt install -y --no-install-recommends \
   build-essential \
   g++ \
   libevdev-dev \
-  libgtkmm-4.0-dev \
+  libgtk-4-dev \
   libwayland-dev \
   libwayland-bin \
   libxtst-dev \
@@ -57,7 +57,7 @@ sudo apt install -y --no-install-recommends \
 ```sh
 sudo pacman -S --needed --noconfirm \
   base-devel \
-  gtkmm-4.0 \
+  gtk4 \
   libevdev \
   meson \
   pkgconf \
@@ -70,7 +70,7 @@ sudo pacman -S --needed --noconfirm \
 ```sh
 sudo dnf install \
   @c-development \
-  gtkmm4.0-devel \
+  gtk4-devel \
   meson \
   libevdev-devel \
   libXtst \
