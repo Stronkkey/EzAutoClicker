@@ -30,10 +30,6 @@ private:
 		std::mutex mutex;
 		Slot slot;
 		bool alive = true;
-	
-		~State() {
-			g_print("state delete\n");
-		}
 	};
 
 	std::shared_ptr<State> state;
