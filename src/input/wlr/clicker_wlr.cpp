@@ -96,6 +96,9 @@ static int mouse_button_to_code(EzAutoClicker::Input::Click::MouseButton button)
 }
 
 void EzAutoClicker::Input::ClickerWlr::send_click(const Click &click) {
+	if (!pointer)
+		return;
+
 	int button = mouse_button_to_code(click.button);
 	uint32_t now_ms = get_time_ms().count();
 
