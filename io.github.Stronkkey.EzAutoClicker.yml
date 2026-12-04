@@ -1,0 +1,28 @@
+id: io.github.Stronkkey.EzAutoClicker
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: EzAutoClicker
+
+finish-args:
+  # Display servers
+  - --socket=wayland
+  - --socket=fallback-x11
+
+  # Graphics acceleration
+  - --device=dri
+
+  # All devices (required for /dev/uinput access)
+  - --device=all
+
+modules:
+  - name: EzAutoClicker
+    buildsystem: meson
+    config-opts: [
+        "--buildtype=release",
+        "-Db_lto=true",
+        "-Db_ndebug=true",
+    ]
+    sources:
+      - type: dir
+        path: "."
