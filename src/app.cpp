@@ -38,11 +38,6 @@ EzAutoClicker::EzAutoClickerApp::EzAutoClickerApp() {
 	g_signal_connect(application, "activate", G_CALLBACK(EzAutoClickerApp::on_activate), this);
 	g_signal_connect(application, "handle_local_options", G_CALLBACK(EzAutoClickerApp::on_handle_local_options), this);
 
-	char *open_about_accel = gtk_accelerator_get_label(GDK_KEY_F1, static_cast<GdkModifierType>(0));
-	const char *accels[] = {open_about_accel, nullptr};
-	gtk_application_set_accels_for_action(application, "win.about", accels);
-	g_free(open_about_accel);
-
 	GSimpleAction *action = g_simple_action_new(Constants::TOGGLE_LONG_NAME, nullptr);
 	g_signal_connect(action, "activate", G_CALLBACK(EzAutoClickerApp::on_toggle), this);
 	g_action_map_add_action(G_ACTION_MAP(application), G_ACTION(action));

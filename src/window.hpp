@@ -32,6 +32,7 @@ private:
 	std::unique_ptr<Input::HotkeyListener> hotkey_listener;
 
 	GtkAboutDialog *about_dialog;
+	GtkButton *open_about_button;
 
 	GtkButton *start_button;
 	GtkButton *stop_button;

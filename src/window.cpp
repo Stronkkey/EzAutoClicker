@@ -26,10 +26,10 @@ static gboolean on_about_dialog_close_request(GtkWindow *about_dialog, gpointer)
 	return true;
 }
 
-static void on_about_dialog_action_activate(GSimpleAction*, GVariant*, gpointer data) {
+static void on_open_about_dialog_button_clicked(GtkButton*, gpointer data) {
 	auto *about_dialog = static_cast<GtkAboutDialog*>(data);
 	gtk_window_present(GTK_WINDOW(about_dialog));
-} 
+}
 
 EzAutoClicker::MainWindow::MainWindow(GtkBuilder *builder) {
 	clicker = nullptr;
@@ -43,6 +43,8 @@ EzAutoClicker::MainWindow::MainWindow(GtkBuilder *builder) {
 	about_dialog = GTK_ABOUT_DIALOG(gtk_builder_get_object(builder, "about_dialog"));
 	gtk_about_dialog_set_version(about_dialog, Constants::APP_VERSION);
 	gtk_about_dialog_set_program_name(about_dialog, Constants::APP_NAME);
+
+	open_about_button = GTK_BUTTON(gtk_builder_get_object(builder, "open_about_button"));
 
 	GtkHeaderBar *header_bar = GTK_HEADER_BAR(gtk_builder_get_object(builder, "header_bar"));
 	gtk_header_bar_set_show_title_buttons(header_bar, TRUE);
@@ -145,16 +147,14 @@ void EzAutoClicker::MainWindow::update_options() {
 
 void EzAutoClicker::MainWindow::connect_signals() {
 	GtkEventController *controller = gtk_event_controller_key_new();
-	GSimpleAction *about_action = g_simple_action_new("about", nullptr);
 
 	g_signal_connect(start_button, "clicked", G_CALLBACK(&MainWindow::on_start_button_clicked), this);
-	g_signal_connect(about_action, "activate", G_CALLBACK(on_about_dialog_action_activate), about_dialog);
+	g_signal_connect(open_about_button, "clicked", G_CALLBACK(on_open_about_dialog_button_clicked), about_dialog);
 	g_signal_connect(stop_button, "clicked", G_CALLBACK(&MainWindow::on_stop_button_clicked), this);
 	g_signal_connect(hotkey_button, "clicked", G_CALLBACK(&MainWindow::on_hotkey_button_clicked), this);
 	g_signal_connect(controller, "key_pressed", G_CALLBACK(&MainWindow::on_key_pressed), this);
 	g_signal_connect(about_dialog, "close_request", G_CALLBACK(on_about_dialog_close_request), nullptr);
 
-	g_action_map_add_action(G_ACTION_MAP(application_window), G_ACTION(about_action));
 	gtk_widget_add_controller(GTK_WIDGET(application_window), controller);
 }
 

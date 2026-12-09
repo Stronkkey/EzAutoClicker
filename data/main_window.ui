@@ -7,22 +7,8 @@
       <object class="GtkHeaderBar" id="header_bar">
         <property name="use-native-controls">True</property>
         <child type="end">
-          <object class="GtkMenuButton">
-            <property name="icon-name">xsi-open-menu-symbolic</property>
-            <property name="menu-model">settings_menu_model</property>
-            <property name="valign">center</property>
-            <child>
-              <menu id="settings_menu_model">
-                <item>
-                  <attribute name="action">app.open_settings</attribute>
-                  <attribute name="label" translatable="yes">Settings</attribute>
-                </item>
-                <item>
-                  <attribute name="action">win.about</attribute>
-                  <attribute name="label" translatable="yes">About EzAutoClicker</attribute>
-                </item>
-              </menu>
-            </child>
+          <object class="GtkButton" id="open_about_button">
+            <property name="icon-name">help-about</property>
           </object>
         </child>
       </object>
