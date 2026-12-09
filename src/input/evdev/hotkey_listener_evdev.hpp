@@ -26,15 +26,25 @@ namespace EzAutoClicker {
 namespace Input {
 
 class HotkeyListenerEvdev final : public HotkeyListener {
-	std::vector<libevdev*> devices = {};
+	using Device = std::shared_ptr<libevdev>;
+
+	struct DeviceData {
+		HotkeyListenerEvdev *hotkey_listener_evdev;
+		Device device;
+		std::shared_ptr<bool> reading;
+	};
+
+	std::vector<DeviceData> devices = {};
 	std::mutex hotkey_mutex;
 	Hotkey::Modifier modifier_pressed = Hotkey::Modifier::NONE;
 
 	void for_input_device(const std::string_view &input_device_path);
-	bool device_has_key(libevdev *device) const;
+	bool device_has_key(Device &device) const;
 
 	void handle_event(input_event &event);
-	bool listen_for_device(libevdev *device);
+	bool listen_for_device(Device &device);
+
+	static gboolean on_io_device_event(gint, GIOCondition, gpointer data);
 public:
 	~HotkeyListenerEvdev();
 

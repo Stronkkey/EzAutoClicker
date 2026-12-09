@@ -25,14 +25,22 @@ EzAutoClicker::Input::HotkeyListenerEvdev::~HotkeyListenerEvdev() {
 	stop_reading();
 }
 
-struct DeviceData {
-	std::function<bool(libevdev *device)> listen_function;
-	libevdev *device;
-};
+gboolean EzAutoClicker::Input::HotkeyListenerEvdev::on_io_device_event(gint, GIOCondition, gpointer data) {
+	auto *device_data = static_cast<DeviceData*>(data);
 
-static gboolean on_io_device_event(gint, GIOCondition, gpointer data) {
-	DeviceData device_data = *static_cast<DeviceData*>(data);
-	return static_cast<gboolean>(device_data.listen_function(device_data.device));
+	if (!device_data->reading)
+		return false;
+
+	return device_data->hotkey_listener_evdev->listen_for_device(device_data->device);
+}
+
+static void libevdev_deleter(libevdev *device) {
+	if (device) {
+		int fd = libevdev_get_fd(device);
+		if (fd > -1)
+			close(fd);
+		libevdev_free(device);
+	}
 }
 
 void EzAutoClicker::Input::HotkeyListenerEvdev::for_input_device(const std::string_view &input_device_path) {
@@ -43,49 +51,48 @@ void EzAutoClicker::Input::HotkeyListenerEvdev::for_input_device(const std::stri
 	if (fd < 0)
 		return;
 
-	libevdev *device;
-	int evdev_intialized = libevdev_new_from_fd(fd, &device) == 0;
-
-	if (fd < 0) {
-		if (evdev_intialized)
-			libevdev_free(device);
+	libevdev *evdev_device = libevdev_new();
+	if (!evdev_device)
 		return;
-	}
 
+	bool evdev_intialized = libevdev_set_fd(evdev_device, fd) == 0;
 	if (!evdev_intialized) {
 		if (fd > -1)
 			close(fd);
+		libevdev_free(evdev_device);
 		return;
 	}
 
-	if (!device_has_key(device)) {
-		if (fd > -1)
-			close(fd);
-		libevdev_free(device);
+	Device device = Device(evdev_device, libevdev_deleter);
+	if (!device_has_key(device))
 		return;
-	}
+
+	DeviceData device_data = {.hotkey_listener_evdev = this,
+		.device = device,
+		.reading = std::make_shared<bool>(true)};
+	devices.push_back(device_data);
 
 	constexpr const GIOCondition io_condition = static_cast<GIOCondition>(G_IO_IN | G_IO_HUP | G_IO_ERR);
-	devices.push_back(device);
 	g_unix_fd_add_full(
 		G_PRIORITY_DEFAULT,
 		fd,
 		io_condition,
 		on_io_device_event,
-		new DeviceData{.listen_function = [this](libevdev *device){
-			return listen_for_device(device);
-		}, .device = device},
+		new DeviceData(device_data),
 		[](gpointer data) {
 		        delete static_cast<DeviceData*>(data);
 		});
 }
 
-bool EzAutoClicker::Input::HotkeyListenerEvdev::device_has_key(libevdev *device) const {
-	return libevdev_has_event_type(device, EV_KEY);
+bool EzAutoClicker::Input::HotkeyListenerEvdev::device_has_key(Device &device) const {
+	return libevdev_has_event_type(device.get(), EV_KEY);
 }
 
 bool EzAutoClicker::Input::HotkeyListenerEvdev::is_reading() const {
-	return !devices.empty();
+	for (const auto &device_data : devices)
+		if (device_data.reading)
+			return true;
+	return false;
 }
 
 void EzAutoClicker::Input::HotkeyListenerEvdev::start_reading() {
@@ -102,13 +109,9 @@ void EzAutoClicker::Input::HotkeyListenerEvdev::start_reading() {
 }
 
 void EzAutoClicker::Input::HotkeyListenerEvdev::stop_reading() {
-	for (libevdev *device: devices) {
-		int fd = libevdev_get_fd(device);
+	for (const auto &device_data : devices)
+		*device_data.reading = false;
 
-		if (fd > -1)
-			close(fd);
-		libevdev_free(device);
-	}
 	devices.clear();
 }
 
@@ -172,12 +175,12 @@ void EzAutoClicker::Input::HotkeyListenerEvdev::handle_event(input_event &event)
 		signal_pressed.emit();
 }
 
-bool EzAutoClicker::Input::HotkeyListenerEvdev::listen_for_device(libevdev *device) {
+bool EzAutoClicker::Input::HotkeyListenerEvdev::listen_for_device(Device &device) {
 	int status;
 
 	while (true) {
 		input_event event;
-		status = libevdev_next_event(device, LIBEVDEV_READ_FLAG_NORMAL, &event);
+		status = libevdev_next_event(device.get(), LIBEVDEV_READ_FLAG_NORMAL, &event);
 
 		if (status == -EAGAIN)
 			return errno == EAGAIN;
