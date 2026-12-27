@@ -86,6 +86,15 @@ meson setup build
 meson compile -C build
 ```
 
+The executable can be found under build/EzAutoClicker
+Optional: Install EzAutoClicker system-wide.
+
+```sh
+sudo meson install -C build # Usually installs to /usr/local
+```
+
+#### Docker
+
 Building with [docker](https://www.docker.com/) is also possible.
 Run `build_docker.sh` to build with docker.
 
@@ -93,11 +102,7 @@ Run `build_docker.sh` to build with docker.
 ./build_docker.sh
 ```
 
-You can also install EzAutoClicker system-wide.
-
-```sh
-sudo meson install -C build # Usually installs to /usr
-```
+On successful build, the executable can be located at build-docker/EzAutoClicker.
 
 #### Flatpak
 
