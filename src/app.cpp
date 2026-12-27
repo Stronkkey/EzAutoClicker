@@ -23,6 +23,7 @@
 #include <src/input/wlr/clicker_wlr.hpp>
 #include <src/input/x11/clicker_x11.hpp>
 #include <src/input/x11/hotkey_listener_x11.hpp>
+#include <src/settings.hpp>
 
 EzAutoClicker::EzAutoClickerApp::EzAutoClickerApp() {
 	application = gtk_application_new(Constants::APP_ID, G_APPLICATION_DEFAULT_FLAGS);
@@ -47,6 +48,7 @@ EzAutoClicker::EzAutoClickerApp::EzAutoClickerApp() {
 EzAutoClicker::EzAutoClickerApp::~EzAutoClickerApp() {
 	if (application)
 		g_object_unref(application);
+	save_settings();
 }
 
 void EzAutoClicker::EzAutoClickerApp::add_option_entries() {
@@ -379,6 +381,112 @@ void EzAutoClicker::EzAutoClickerApp::set_cli_options_on_main_window() {
 	}
 }
 
+/**
+ * @brief Converts a hotkey key into a Gdk keycode.
+ */
+static constexpr guint hotkey_key_to_gdk_keycode(uint16_t key) {
+	return key + 8;
+}
+
+/**
+ * @brief Converts a hotkey modifier into a Gdk::ModifierType.
+ * @note Unsupported Modifiers will be lost after conversion.
+ */
+static constexpr GdkModifierType hotkey_modifier_to_gdk_modifier(EzAutoClicker::Input::Hotkey::Modifier modifier) {
+	using Modifier = EzAutoClicker::Input::Hotkey::Modifier;
+
+	if (modifier == Modifier::NONE)
+		return static_cast<GdkModifierType>(0);
+
+	GdkModifierType mod = static_cast<GdkModifierType>(0);
+
+	if (static_cast<unsigned>(modifier & Modifier::CTRL))
+		mod = static_cast<GdkModifierType>(mod | GDK_CONTROL_MASK);
+
+	if (static_cast<unsigned>(modifier & Modifier::SHIFT))
+		mod = static_cast<GdkModifierType>(mod | GDK_SHIFT_MASK);
+
+	if (static_cast<unsigned>(modifier & Modifier::ALT))
+		mod = static_cast<GdkModifierType>(mod | GDK_ALT_MASK);
+
+	if (static_cast<unsigned>(modifier & Modifier::SUPER))
+		mod = static_cast<GdkModifierType>(mod | GDK_SUPER_MASK);
+
+	return mod;
+}
+
+guint EzAutoClicker::EzAutoClickerApp::get_keyval_from_keycode(guint key_code) {
+	GdkDisplay *display = gtk_widget_get_display(GTK_WIDGET(main_window->get_window()));
+	GdkKeymapKey *keys = nullptr;
+	guint *keyvals = nullptr;
+	guint keyval = 0;
+	int n_entries = 0;
+
+	if (display)
+		if (gdk_display_map_keycode(
+			display,
+			key_code,
+			&keys,
+			&keyvals,
+			&n_entries
+		))
+			keyval = keyvals[0];
+
+	g_free(keys);
+	g_free(keyvals);
+	return keyval;
+}
+
+void EzAutoClicker::EzAutoClickerApp::read_and_apply_settings() {
+	if (!main_window)
+		return;
+
+	std::filesystem::path config_path = Config::get_default_config_file_path();
+	std::optional<Config> config = Config::parse_from_file(config_path);
+
+	Input::Hotkey hotkey = {.key = 0, .modifiers = static_cast<Input::Hotkey::Modifier>(0)};
+	guint keyval = 0;
+
+	if (config) {
+		hotkey = config->get_hotkey();
+		keyval = config->keyval;
+	} else {
+		std::error_code _;
+		auto backup_path = config_path.concat(".bak");
+		std::filesystem::copy(config_path, backup_path, _);
+	}
+
+	if (hotkey.key == 0)
+		hotkey.key = KEY_F5;
+
+	// Modifier::NONE already equals 0 but we check anyway in case we ever change it
+	if (static_cast<uint32_t>(hotkey.modifiers) == 0)
+		hotkey.modifiers = Input::Hotkey::Modifier::NONE;
+
+	if (keyval == 0)
+		keyval = get_keyval_from_keycode(hotkey_key_to_gdk_keycode(hotkey.key));
+
+	char *hotkey_name = gtk_accelerator_get_label(keyval, hotkey_modifier_to_gdk_modifier(hotkey.modifiers));	
+
+	main_window->set_hotkey(hotkey);
+	main_window->set_hotkey_name(std::unique_ptr<char>(hotkey_name));
+}
+
+void EzAutoClicker::EzAutoClickerApp::save_settings() {
+	if (!main_window)
+		return;
+
+	std::filesystem::path config_path = Config::get_default_config_file_path();
+	Config::create_config_dir(config_path.parent_path());
+
+	Input::Hotkey hotkey = main_window->get_hotkey();
+	Config config;
+	config.key = static_cast<uint64_t>(hotkey.key);
+	config.modifiers = static_cast<uint64_t>(hotkey.modifiers);
+	config.keyval = static_cast<uint64_t>(main_window->get_keyval());
+	config.save_to_file(config_path);
+}
+
 static void on_main_window_hide(GtkWidget*, gpointer data) {
 	EzAutoClicker::MainWindow *main_window = static_cast<EzAutoClicker::MainWindow*>(data);
 	delete main_window;
@@ -404,6 +512,7 @@ void EzAutoClicker::EzAutoClickerApp::on_activate(GtkApplication*, gpointer data
 	app->main_window = new MainWindow(builder);
 	g_object_unref(builder);
 
+	app->read_and_apply_settings();
 	app->main_window->set_clicker(app->get_clicker());
 	app->main_window->set_hotkey_listener(app->get_hotkey_listener());
 	gtk_application_add_window(app->application, GTK_WINDOW(app->main_window->get_window()));

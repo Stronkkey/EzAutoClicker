@@ -39,6 +39,8 @@ private:
 
 	GtkButton *hotkey_button;
 
+	Input::Hotkey hotkey = {};
+	guint64 keyval = 0;
 	char *hotkey_name = nullptr;
 
 	GtkSpinButton *milliseconds_entry;
@@ -101,6 +103,19 @@ public:
 	void set_mouse_y_position(int y);
 	void set_repeat_count(long long repeat_count);
 	void set_random_offset(std::chrono::milliseconds random_offset);
+
+	void set_hotkey_name(std::unique_ptr<char> p_hotkey_name);
+
+	inline guint64 get_keyval() const {
+		return keyval;
+	}
+
+	inline void set_keyval(guint64 p_keyval) {
+		keyval = p_keyval;
+	}
+
+	void set_hotkey(const Input::Hotkey &p_hotkey);
+	Input::Hotkey get_hotkey() const;
 
 	inline bool is_clicker_running() const {
 		return threaded_clicker.is_running();

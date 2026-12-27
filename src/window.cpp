@@ -12,7 +12,6 @@
  * You should have received a copy of the GNU General Public License along with EzAutoClicker.
  * If not, see <https://www.gnu.org/licenses/>.
  */
-#include "gtk/gtk.h"
 #include <src/window.hpp>
 
 #include <linux/input-event-codes.h>
@@ -302,15 +301,15 @@ gboolean EzAutoClicker::MainWindow::on_key_pressed(GtkEventController*, guint ke
 		return true;
 	}
 
-	Input::Hotkey hotkey;
-	hotkey.key = gdk_keycode_to_hotkey_key(keycode);
-	hotkey.modifiers = gdk_modifier_to_hotkey_modifier(modifier);
+	main_window->hotkey.key = gdk_keycode_to_hotkey_key(keycode);
+	main_window->hotkey.modifiers = gdk_modifier_to_hotkey_modifier(modifier);
 
 	if (main_window->hotkey_listener)
-		main_window->hotkey_listener->register_hotkey(hotkey);
+		main_window->hotkey_listener->register_hotkey(main_window->hotkey);
 
 	g_free(main_window->hotkey_name);
 	main_window->hotkey_name = key_description;
+	main_window->keyval = keyval;
 	main_window->set_capturing_keypresses(false);
 	return true;
 }
@@ -346,6 +345,12 @@ void EzAutoClicker::MainWindow::set_capturing_keypresses(bool p_capturing_key_pr
 		gtk_button_set_label(hotkey_button, hotkey_name);
 }
 
+void EzAutoClicker::MainWindow::set_hotkey_name(std::unique_ptr<char> p_hotkey_name) {
+	g_free(hotkey_name);
+	hotkey_name = p_hotkey_name.release();
+	gtk_button_set_label(hotkey_button, hotkey_name);
+}
+
 void EzAutoClicker::MainWindow::toggle_clicker() {
 	if (threaded_clicker.is_running())
 		stop_clicker();
@@ -371,12 +376,6 @@ void EzAutoClicker::MainWindow::set_hotkey_listener(std::unique_ptr<Input::Hotke
 			toggle_clicker();
 	});
 
-	auto hotkey = Input::Hotkey{.key = KEY_F5, .modifiers = Input::Hotkey::Modifier::NONE};
-	char *key_description = gtk_accelerator_get_label(GDK_KEY_F5, static_cast<GdkModifierType>(0));
-
-	g_free(hotkey_name);
-	hotkey_name = key_description;
-	gtk_button_set_label(hotkey_button, hotkey_name);
 	hotkey_listener->register_hotkey(hotkey);
 }
 
@@ -433,6 +432,16 @@ void EzAutoClicker::MainWindow::set_repeat_count(long long repeat_count) {
 }
 
 void EzAutoClicker::MainWindow::set_random_offset(std::chrono::milliseconds) {
+}
+
+void EzAutoClicker::MainWindow::set_hotkey(const Input::Hotkey &p_hotkey) {
+	hotkey = p_hotkey;
+	if (hotkey_listener)
+		hotkey_listener->register_hotkey(p_hotkey);
+}
+
+EzAutoClicker::Input::Hotkey EzAutoClicker::MainWindow::get_hotkey() const {
+	return hotkey;
 }
 
 GtkApplicationWindow *EzAutoClicker::MainWindow::get_window() {

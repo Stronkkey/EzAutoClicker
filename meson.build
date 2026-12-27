@@ -36,6 +36,7 @@ sources = files(
   'src/input/hotkey_listener_factory.cpp',
   'src/input/threaded_clicker.cpp',
   'src/main.cpp',
+  'src/settings.cpp',
   'src/process.cpp',
   'src/window.cpp'
 )

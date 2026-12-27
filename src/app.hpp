@@ -62,6 +62,10 @@ private:
 	} cli_options;
 
 	void set_cli_options_on_main_window();
+	guint get_keyval_from_keycode(guint key_code);
+	void read_and_apply_settings();
+	void save_settings();
+
 	static void on_activate(GtkApplication*, gpointer user_data);
 public:
 	EzAutoClickerApp();
