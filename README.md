@@ -99,6 +99,33 @@ You can also install EzAutoClicker system-wide.
 sudo meson install -C build # Usually installs to /usr
 ```
 
+#### Flatpak
+
+To build the Flatpak, run this command.
+
+```sh
+flatpak-builder --force-clean --repo=repo \
+  build-dir io.github.Stronkkey.EzAutoClicker.yml &&
+flatpak build-bundle repo \
+  io.github.Stronkkey.EzAutoClicker.flatpak \
+  io.github.Stronkkey.EzAutoClicker
+```
+
+The output file will be created in the project root as
+"io.github.Stronkkey.EzAutoClicker.flatpak".
+
+Now, install the .flatpak file.
+
+```sh
+flatpak install --user io.github.Stronkkey.EzAutoClicker.flatpak
+```
+
+To run:
+
+```sh
+flatpak run io.github.Stronkkey.EzAutoClicker
+```
+
 ## Usage
 
 ```text
