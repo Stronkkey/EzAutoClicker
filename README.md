@@ -102,7 +102,7 @@ Run `build_docker.sh` to build with docker.
 ./build_docker.sh
 ```
 
-On successful build, the executable can be located at build-docker/EzAutoClicker.
+On successful build, the executable can be located at build-release/EzAutoClicker.
 
 #### Flatpak
 
